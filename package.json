@@ -2,8 +2,7 @@
   "name": "voice-ai-sales-agent",
   "private": true,
   "version": "1.0.0",
-  "type": "module",
-  "description": "Autonomous Voice AI Sales Agent using Gemini 2.5 Flash and Twilio",
+    "description": "Autonomous Voice AI Sales Agent using Gemini 2.5 Flash and Twilio",
   "main": "dist/server.js",
   "scripts": {
     "dev": "vite",
