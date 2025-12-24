@@ -4,13 +4,13 @@
  * Main server entry point with health checks and webhooks
  */
 
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import { createServer } from 'http';
-import { Server as WebSocketServer } from 'ws';
+import WebSocket, { WebSocketServer } from 'ws';
 import { config } from './config';
-import { TwilioCallHandler } from './core/twilio';
-import { GeminiLiveClient } from './core/gemini';
+import { TwilioCallHandler, generateStreamTwiML, twilioValidationMiddleware } from './core/twilio';
 import { SessionManager } from './core/session';
+import { AudioBridge } from './core/bridge';
 import { getRedisClient, checkRedisHealth } from './services/redis';
 import { MetricsCollector } from './services/analytics';
 import { ToolExecutor } from './services/tools';
@@ -28,8 +28,13 @@ const toolExecutor = new ToolExecutor();
 // Register mock handlers for testing
 toolExecutor.registerMockHandlers();
 
-// Active Gemini sessions per call
-const geminiSessions: Map<string, GeminiLiveClient> = new Map();
+// Initialize audio bridge
+const audioBridge = new AudioBridge(
+  twilioHandler,
+  sessionManager,
+  metricsCollector,
+  toolExecutor
+);
 
 /**
  * Health check endpoint
@@ -103,78 +108,30 @@ app.post('/webhook/status', (req: Request, res: Response) => {
 });
 
 /**
- * Set up event handlers
+ * Set up AudioBridge event handlers
  */
 function setupEventHandlers(): void {
-  // Handle new calls
-  twilioHandler.on('callStarted', async (callSid: string, from: string, to: string) => {
-    console.log(`Server: Call started - ${callSid} from ${from}`);
-    metricsCollector.startCall(callSid);
-    
-    // Check for existing session (returning caller)
-    const existingToken = await sessionManager.getResumptionToken(from);
-    
-    // Create Gemini session
-    const geminiClient = new GeminiLiveClient();
-    geminiSessions.set(callSid, geminiClient);
-    
-    // Set up Gemini event handlers
-    geminiClient.on('audio', (audioData: string) => {
-      twilioHandler.sendAudioToStream(callSid, audioData);
-    });
-    
-    geminiClient.on('interrupted', () => {
-      console.log(`Server: Interruption detected for ${callSid}`);
-      twilioHandler.clearStreamBuffer(callSid);
-      metricsCollector.recordInterruption(callSid);
-    });
-    
-    geminiClient.on('sessionResumption', async (handle: string) => {
-      await sessionManager.updateSessionToken(from, handle);
-    });
-    
-    geminiClient.on('error', (error: Error) => {
-      console.error(`Server: Gemini error for ${callSid}:`, error);
-    });
-    
-    // Connect to Gemini
-    try {
-      await geminiClient.connect(existingToken);
-      
-      // Create or resume session
-      if (existingToken) {
-        console.log(`Server: Resuming session for ${from}`);
-      } else {
-        await sessionManager.createSession(from, geminiClient.getResumptionHandle() || '');
-      }
-    } catch (error) {
-      console.error(`Server: Failed to connect Gemini for ${callSid}:`, error);
-    }
+  // AudioBridge handles all Twilio-Gemini communication
+  // These are additional logging/monitoring handlers
+  
+  audioBridge.on('callConnected', (callSid: string) => {
+    console.log(`Server: Call connected - ${callSid}`);
   });
   
-  // Handle audio from Twilio
-  twilioHandler.on('audioReceived', async (callSid: string, audioData: { data: string; mimeType: string }) => {
-    const geminiClient = geminiSessions.get(callSid);
-    if (geminiClient && geminiClient.connected) {
-      const startTime = Date.now();
-      await geminiClient.sendAudio(audioData);
-      metricsCollector.recordLatency(callSid, Date.now() - startTime);
-    }
+  audioBridge.on('callDisconnected', (callSid: string) => {
+    console.log(`Server: Call disconnected - ${callSid}`);
   });
   
-  // Handle call ended
-  twilioHandler.on('callEnded', async (callSid: string) => {
-    console.log(`Server: Call ended - ${callSid}`);
-    
-    // Disconnect Gemini session
-    const geminiClient = geminiSessions.get(callSid);
-    if (geminiClient) {
-      await geminiClient.disconnect();
-      geminiSessions.delete(callSid);
-    }
-    
-    // End metrics tracking
-    metricsCollector.endCall(callSid);
+  audioBridge.on('interrupted', (callSid: string) => {
+    console.log(`Server: Interruption handled for ${callSid}`);
+  });
+  
+  audioBridge.on('stageChanged', (callSid: string, stage: string) => {
+    console.log(`Server: Conversation stage changed for ${callSid}: ${stage}`);
+  });
+  
+  audioBridge.on('error', (callSid: string, error: Error) => {
+    console.error(`Server: Error for ${callSid}:`, error.message);
   });
 }
 
@@ -200,7 +157,7 @@ async function startServer(): Promise<void> {
   // Create WebSocket server for media streams
   const wss = new WebSocketServer({ server, path: '/webhook/media' });
   
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws: WebSocket) => {
     console.log('Server: WebSocket connection established');
     twilioHandler.handleMediaStream(ws);
   });
@@ -214,10 +171,7 @@ async function startServer(): Promise<void> {
   // Graceful shutdown
   process.on('SIGTERM', async () => {
     console.log('Server: Shutting down...');
-    twilioHandler.closeAllStreams();
-    for (const client of geminiSessions.values()) {
-      await client.disconnect();
-    }
+    await audioBridge.disconnectAll();
     server.close();
     process.exit(0);
   });
