@@ -6,13 +6,15 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
+# Copy package files and tsconfig
 COPY package*.json ./
 COPY tsconfig*.json ./
 
-# Install only production dependencies + typescript for build
-RUN npm install --omit=dev && \
-    npm install -D typescript @types/node @types/express @types/ws
+# Install production dependencies only (skip optional/dev deps that need native compilation)
+RUN npm install --omit=dev --ignore-scripts
+
+# Install TypeScript separately for build
+RUN npm install --no-save typescript @types/node @types/express @types/ws
 
 # Copy source files
 COPY src ./src
