@@ -139,6 +139,10 @@ export interface ConversationContext {
   conversationStage: ConversationStage;
   emotionalState?: EmotionalState;
   thoughts?: ThoughtSummary[];
+  previousTopics?: string[];
+  lastInteraction?: number;
+  resumptionCount?: number;
+  lastResumedAt?: number;
 }
 
 export type ConversationStage = 

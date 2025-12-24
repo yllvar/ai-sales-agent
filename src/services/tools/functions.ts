@@ -267,14 +267,8 @@ export const salesFunctions: FunctionDeclaration[] = [
         },
         items: {
           type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              product_id: { type: 'string' },
-              quantity: { type: 'integer' },
-            },
-          },
           description: 'List of items for the quote',
+          items: { type: 'string' },
         },
         discount_code: {
           type: 'string',

@@ -186,7 +186,7 @@ export class ResumptionHandler extends EventEmitter {
       await this.sessionManager.updateContext(phoneNumber, {
         ...session.context,
         previousTopics: allTopics.slice(-10), // Keep last 10 topics
-        lastInteraction: new Date().toISOString(),
+        lastInteraction: Date.now(),
         conversationStage: stage,
       });
     }
