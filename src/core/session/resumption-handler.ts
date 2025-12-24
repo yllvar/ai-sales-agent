@@ -6,6 +6,7 @@
 
 import { EventEmitter } from 'events';
 import { SessionManager } from './manager';
+import { ConversationStage } from '../../types';
 
 export interface ResumptionToken {
   handle: string;
@@ -163,7 +164,7 @@ export class ResumptionHandler extends EventEmitter {
     return {
       isReturning: true,
       previousTopics: session.context?.previousTopics || [],
-      lastInteraction: session.context?.lastInteraction,
+      lastInteraction: session.context?.lastInteraction ? String(session.context.lastInteraction) : undefined,
       conversationStage: session.context?.conversationStage,
       resumptionCount: session.context?.resumptionCount || 0,
     };
@@ -175,7 +176,7 @@ export class ResumptionHandler extends EventEmitter {
   async updateCallerContext(
     phoneNumber: string,
     topics: string[],
-    stage: string
+    stage: ConversationStage
   ): Promise<void> {
     const session = await this.sessionManager.getSession(phoneNumber);
     
@@ -187,7 +188,7 @@ export class ResumptionHandler extends EventEmitter {
         ...session.context,
         previousTopics: allTopics.slice(-10), // Keep last 10 topics
         lastInteraction: Date.now(),
-        conversationStage: stage,
+        conversationStage: stage as ConversationStage,
       });
     }
   }
