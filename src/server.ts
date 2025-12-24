@@ -177,9 +177,7 @@ async function startServer(): Promise<void> {
   });
 }
 
-// Start server if this is the main module
-if (require.main === module) {
-  startServer().catch(console.error);
-}
+// Start server automatically
+startServer().catch(console.error);
 
 export { app, startServer };

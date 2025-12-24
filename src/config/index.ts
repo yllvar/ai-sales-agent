@@ -2,7 +2,11 @@
  * Voice AI Sales Agent - Configuration
  */
 
+import dotenv from 'dotenv';
 import { AppConfig } from '../types';
+
+// Load environment variables from .env file
+dotenv.config();
 
 function getEnvVar(key: string, defaultValue?: string): string {
   const value = process.env[key];

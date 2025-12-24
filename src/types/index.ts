@@ -142,6 +142,7 @@ export interface ConversationContext {
 }
 
 export type ConversationStage = 
+  | 'greeting'
   | 'introduction'
   | 'discovery'
   | 'presentation'

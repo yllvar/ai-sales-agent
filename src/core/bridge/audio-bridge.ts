@@ -7,7 +7,8 @@
 import { EventEmitter } from 'events';
 import { GeminiLiveClient } from '../gemini';
 import { TwilioCallHandler } from '../twilio';
-import { SessionManager } from '../session';
+import { SessionManager, ResumptionHandler } from '../session';
+import { VADManager } from '../vad';
 import { MetricsCollector } from '../../services/analytics';
 import { ToolExecutor } from '../../services/tools';
 import { processTwilioToGemini, processGeminiToTwilio } from '../audio';
@@ -26,9 +27,11 @@ interface ActiveCall {
   callSid: string;
   phoneNumber: string;
   geminiClient: GeminiLiveClient;
+  vadManager: VADManager;
   startTime: number;
   audioChunkCount: number;
   isConnected: boolean;
+  currentStage: ConversationStage;
 }
 
 /**
@@ -98,6 +101,10 @@ export class AudioBridge extends EventEmitter {
     // Create Gemini client
     const geminiClient = new GeminiLiveClient();
     
+    // Create VAD manager for this call
+    const vadManager = new VADManager();
+    vadManager.updateForStage('greeting');
+    
     // Set up Gemini event handlers
     this.setupGeminiHandlers(callSid, from, geminiClient);
 
@@ -106,9 +113,11 @@ export class AudioBridge extends EventEmitter {
       callSid,
       phoneNumber: from,
       geminiClient,
+      vadManager,
       startTime: Date.now(),
       audioChunkCount: 0,
       isConnected: false,
+      currentStage: 'greeting',
     };
     this.activeCalls.set(callSid, activeCall);
 

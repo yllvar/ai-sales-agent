@@ -9,6 +9,7 @@ export * from './core/gemini';
 export * from './core/twilio';
 export * from './core/session';
 export * from './core/bridge';
+export { VADManager } from './core/vad';
 export * from './services/redis';
 export * from './services/tools';
 export * from './services/analytics';
