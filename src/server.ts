@@ -1,5 +1,6 @@
 /**
  * Voice AI Sales Agent - Express Server
+ * Version: 1.0.1 - Redis Railway Integration
  * 
  * Main server entry point with health checks and webhooks
  */
