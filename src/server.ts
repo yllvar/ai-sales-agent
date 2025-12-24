@@ -14,6 +14,14 @@ import { AudioBridge } from './core/bridge';
 import { getRedisClient, checkRedisHealth } from './services/redis';
 import { MetricsCollector } from './services/analytics';
 import { ToolExecutor } from './services/tools';
+import { LatencyOptimizer, MemoryManager } from './services/performance';
+import { Logger } from './services/logging';
+import { 
+  HealthChecker, 
+  createRedisHealthCheck, 
+  createMemoryHealthCheck,
+  createTwilioHealthCheck 
+} from './services/monitoring';
 
 const app = express();
 app.use(express.json());
@@ -24,6 +32,12 @@ const twilioHandler = new TwilioCallHandler();
 const sessionManager = new SessionManager();
 const metricsCollector = new MetricsCollector();
 const toolExecutor = new ToolExecutor();
+
+// Phase 4: Performance & Monitoring services
+const logger = new Logger({ level: 'info', pretty: process.env.NODE_ENV !== 'production' });
+const latencyOptimizer = new LatencyOptimizer({ targetTTFB: 300 });
+const memoryManager = new MemoryManager();
+const healthChecker = new HealthChecker(30000); // 30s interval
 
 // Register mock handlers for testing
 toolExecutor.registerMockHandlers();
@@ -37,32 +51,39 @@ const audioBridge = new AudioBridge(
 );
 
 /**
- * Health check endpoint
+ * Health check endpoint (enhanced with HealthChecker)
  */
 app.get('/health', async (req: Request, res: Response) => {
-  const redisHealthy = await checkRedisHealth();
+  const systemHealth = healthChecker.getSystemHealth({
+    activeCalls: twilioHandler.getActiveStreamCount(),
+    totalCalls: metricsCollector.getSummary().totalCalls,
+    averageLatency: metricsCollector.getSummary().averageLatencyMs,
+    errorRate: 0,
+  });
+  
+  const memoryHealth = memoryManager.getHealthStatus();
   
   const healthStatus = {
-    status: redisHealthy ? 'healthy' : 'degraded',
-    timestamp: new Date().toISOString(),
-    components: {
-      server: 'healthy',
-      redis: redisHealthy ? 'healthy' : 'unhealthy',
-      activeCalls: twilioHandler.getActiveStreamCount(),
-      activeSessions: sessionManager.getActiveSessionCount(),
-    },
-    metrics: metricsCollector.getSummary(),
+    ...systemHealth,
+    memory: memoryHealth,
+    activeSessions: sessionManager.getActiveSessionCount(),
+    uptime: healthChecker.getFormattedUptime(),
   };
   
-  res.status(redisHealthy ? 200 : 503).json(healthStatus);
+  const statusCode = systemHealth.status === 'healthy' ? 200 : 
+                     systemHealth.status === 'degraded' ? 200 : 503;
+  
+  res.status(statusCode).json(healthStatus);
 });
 
 /**
- * Metrics endpoint (Prometheus format)
+ * Metrics endpoint (Prometheus format - enhanced)
  */
 app.get('/metrics', (req: Request, res: Response) => {
   const summary = metricsCollector.getSummary();
   const vadMetrics = metricsCollector.getVADMetrics();
+  const memoryStats = memoryManager.getMemoryStats();
+  const bufferStats = memoryManager.getBufferPoolStats();
   
   const metrics = `
 # HELP voice_ai_calls_total Total number of calls
@@ -84,6 +105,26 @@ voice_ai_interruptions_total ${vadMetrics.interruptionCount}
 # HELP voice_ai_active_calls Current active calls
 # TYPE voice_ai_active_calls gauge
 voice_ai_active_calls ${twilioHandler.getActiveStreamCount()}
+
+# HELP voice_ai_heap_used_bytes Heap memory used
+# TYPE voice_ai_heap_used_bytes gauge
+voice_ai_heap_used_bytes ${memoryStats.heapUsed}
+
+# HELP voice_ai_heap_total_bytes Total heap memory
+# TYPE voice_ai_heap_total_bytes gauge
+voice_ai_heap_total_bytes ${memoryStats.heapTotal}
+
+# HELP voice_ai_buffer_pool_available Available buffers in pool
+# TYPE voice_ai_buffer_pool_available gauge
+voice_ai_buffer_pool_available ${bufferStats.available}
+
+# HELP voice_ai_buffer_pool_in_use Buffers currently in use
+# TYPE voice_ai_buffer_pool_in_use gauge
+voice_ai_buffer_pool_in_use ${bufferStats.inUse}
+
+# HELP voice_ai_uptime_seconds Server uptime in seconds
+# TYPE voice_ai_uptime_seconds gauge
+voice_ai_uptime_seconds ${healthChecker.getUptime()}
 `.trim();
   
   res.type('text/plain').send(metrics);
@@ -115,23 +156,40 @@ function setupEventHandlers(): void {
   // These are additional logging/monitoring handlers
   
   audioBridge.on('callConnected', (callSid: string) => {
-    console.log(`Server: Call connected - ${callSid}`);
+    logger.callStart(callSid, '', '');
+    latencyOptimizer.startTimer(callSid, 'ttfb');
   });
   
   audioBridge.on('callDisconnected', (callSid: string) => {
-    console.log(`Server: Call disconnected - ${callSid}`);
+    const metrics = latencyOptimizer.getAverageMetrics(callSid);
+    logger.callEnd(callSid, 0, metrics ? { avgLatency: metrics.totalLatency } : {});
+    latencyOptimizer.clearMetrics(callSid);
   });
   
   audioBridge.on('interrupted', (callSid: string) => {
-    console.log(`Server: Interruption handled for ${callSid}`);
+    logger.info('Interruption handled', { callSid, event: 'interruption' });
   });
   
   audioBridge.on('stageChanged', (callSid: string, stage: string) => {
-    console.log(`Server: Conversation stage changed for ${callSid}: ${stage}`);
+    logger.info('Conversation stage changed', { callSid, stage, event: 'stage_change' });
   });
   
   audioBridge.on('error', (callSid: string, error: Error) => {
-    console.error(`Server: Error for ${callSid}:`, error.message);
+    logger.error('Call error', error, { callSid });
+  });
+  
+  // Latency warning handler
+  latencyOptimizer.on('latencyWarning', (callSid: string, metrics: any) => {
+    logger.warn('Latency target exceeded', { callSid, ...metrics });
+  });
+  
+  // Memory warning handlers
+  memoryManager.on('memoryWarning', (stats: any) => {
+    logger.warn('Memory usage warning', stats);
+  });
+  
+  memoryManager.on('memoryCritical', (stats: any) => {
+    logger.error('Memory usage critical', undefined, stats);
   });
 }
 
@@ -143,10 +201,21 @@ async function startServer(): Promise<void> {
   try {
     const redis = getRedisClient();
     await sessionManager.initialize(redis);
-    console.log('Server: Redis initialized');
+    logger.info('Redis initialized');
+    
+    // Register Redis health check
+    healthChecker.registerCheck('redis', createRedisHealthCheck(() => redis));
   } catch (error) {
-    console.warn('Server: Redis not available, using in-memory sessions');
+    logger.warn('Redis not available, using in-memory sessions');
   }
+  
+  // Register health checks
+  healthChecker.registerCheck('memory', createMemoryHealthCheck());
+  healthChecker.registerCheck('twilio', createTwilioHealthCheck(() => twilioHandler.getActiveStreamCount()));
+  
+  // Start health checker and memory monitoring
+  healthChecker.start();
+  memoryManager.startMonitoring();
   
   // Set up event handlers
   setupEventHandlers();
@@ -158,19 +227,25 @@ async function startServer(): Promise<void> {
   const wss = new WebSocketServer({ server, path: '/webhook/media' });
   
   wss.on('connection', (ws: WebSocket) => {
-    console.log('Server: WebSocket connection established');
+    logger.info('WebSocket connection established');
     twilioHandler.handleMediaStream(ws);
   });
   
   // Start listening
   server.listen(config.server.port, config.server.host, () => {
-    console.log(`Server: Listening on ${config.server.host}:${config.server.port}`);
-    console.log(`Server: Health check at http://${config.server.host}:${config.server.port}/health`);
+    logger.info('Server started', {
+      host: config.server.host,
+      port: config.server.port,
+      healthEndpoint: `http://${config.server.host}:${config.server.port}/health`,
+      metricsEndpoint: `http://${config.server.host}:${config.server.port}/metrics`,
+    });
   });
   
   // Graceful shutdown
   process.on('SIGTERM', async () => {
-    console.log('Server: Shutting down...');
+    logger.info('Server shutting down...');
+    healthChecker.stop();
+    memoryManager.stopMonitoring();
     await audioBridge.disconnectAll();
     server.close();
     process.exit(0);

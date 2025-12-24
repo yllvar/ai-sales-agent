@@ -13,4 +13,8 @@ export { VADManager } from './core/vad';
 export * from './services/redis';
 export * from './services/tools';
 export * from './services/analytics';
+export * from './services/performance';
+export * from './services/logging';
+export * from './services/monitoring';
+export * from './services/testing';
 export { app, startServer } from './server';
