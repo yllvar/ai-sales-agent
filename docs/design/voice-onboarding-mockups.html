@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Onboarding Modal - UI Mockups</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --rina-primary: #8B5CF6;
+            --rina-primary-glow: rgba(139, 92, 246, 0.4);
+            --rina-secondary: #10B981;
+            --rina-background: #0a0a0f;
+            --rina-surface: rgba(20, 20, 30, 0.95);
+            --rina-glass: rgba(139, 92, 246, 0.08);
+            --rina-border: rgba(139, 92, 246, 0.25);
+            --rina-text: #ffffff;
+            --rina-text-muted: rgba(255, 255, 255, 0.6);
+            --rina-text-dim: rgba(255, 255, 255, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--rina-background);
+            color: var(--rina-text);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+            background: linear-gradient(135deg, var(--rina-primary), #c4b5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--rina-text-muted);
+            margin-bottom: 60px;
+        }
+
+        .mockup-section {
+            margin-bottom: 80px;
+        }
+
+        .mockup-title {
+            text-align: center;
+            font-size: 18px;
+            color: var(--rina-text-muted);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .mockup-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        /* ===== MODAL OVERLAY ===== */
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            border-radius: 24px;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* ===== CONVERSATION MODAL ===== */
+        .voice-modal {
+            width: 480px;
+            background: var(--rina-surface);
+            border: 1px solid var(--rina-border);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow:
+                0 0 60px var(--rina-primary-glow),
+                0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: flex-end;
+            padding: 16px 20px;
+        }
+
+        .close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--rina-text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .modal-content {
+            padding: 0 32px 32px;
+        }
+
+        /* Audio Orb */
+        .orb-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .audio-orb {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #a78bfa, var(--rina-primary), #6d28d9);
+            box-shadow:
+                0 0 40px var(--rina-primary-glow),
+                0 0 80px rgba(139, 92, 246, 0.2);
+            position: relative;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .audio-orb::before,
+        .audio-orb::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid var(--rina-primary);
+            animation: ripple 2s ease-out infinite;
+        }
+
+        .audio-orb::before {
+            inset: -15px;
+            animation-delay: 0s;
+        }
+
+        .audio-orb::after {
+            inset: -30px;
+            animation-delay: 0.5s;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes ripple {
+            0% {
+                opacity: 0.6;
+                transform: scale(0.8);
+            }
+
+            100% {
+                opacity: 0;
+                transform: scale(1.2);
+            }
+        }
+
+        .orb-label {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .orb-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--rina-text);
+        }
+
+        .orb-status {
+            font-size: 13px;
+            color: var(--rina-primary);
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--rina-primary);
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* Conversation Area */
+        .conversation-area {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 16px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 24px;
+        }
+
+        .message {
+            margin-bottom: 16px;
+        }
+
+        .message:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-sender {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .message-sender.rina {
+            color: var(--rina-primary);
+        }
+
+        .message-sender.user {
+            color: var(--rina-secondary);
+        }
+
+        .message-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--rina-text);
+        }
+
+        /* Progress Indicator */
+        .progress-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+        }
+
+        .progress-dot.active {
+            background: var(--rina-primary);
+            box-shadow: 0 0 10px var(--rina-primary-glow);
+        }
+
+        .progress-dot.completed {
+            background: var(--rina-secondary);
+        }
+
+        /* Mic Button */
+        .mic-button-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mic-button {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--rina-primary), #7c3aed);
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow:
+                0 8px 24px rgba(139, 92, 246, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow:
+                0 12px 32px rgba(139, 92, 246, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .mic-button.active {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            animation: pulse 1s infinite;
+        }
+
+        .mic-hint {
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--rina-text-dim);
+        }
+
+        .alt-input {
+            margin-top: 16px;
+            display: flex;
+            gap: 16px;
+        }
+
+        .alt-input-btn {
+            background: none;
+            border: none;
+            color: var(--rina-text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .alt-input-btn:hover {
+            color: var(--rina-text);
+        }
+
+        /* ===== LEAD CAPTURE FORM ===== */
+        .lead-form-modal {
+            width: 420px;
+            background: var(--rina-surface);
+            border: 1px solid var(--rina-border);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow:
+                0 0 60px var(--rina-primary-glow),
+                0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .success-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .success-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--rina-secondary), #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 28px;
+        }
+
+        .success-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .success-subtitle {
+            font-size: 14px;
+            color: var(--rina-text-muted);
+        }
+
+        /* Extracted Info Cards */
+        .extracted-info {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .info-card {
+            flex: 1;
+            background: var(--rina-glass);
+            border: 1px solid var(--rina-border);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .info-card-icon {
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+
+        .info-card-label {
+            font-size: 11px;
+            color: var(--rina-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .info-card-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--rina-text);
+        }
+
+        .info-card.highlight {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .info-card.highlight .info-card-value {
+            color: var(--rina-secondary);
+        }
+
+        /* Form Fields */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--rina-text-muted);
+        }
+
+        .form-label .required {
+            color: #ef4444;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--rina-text);
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .form-input::placeholder {
+            color: var(--rina-text-dim);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--rina-primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            color: var(--rina-text-dim);
+        }
+
+        /* Buttons */
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--rina-primary), #7c3aed);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+        }
+
+        .skip-btn {
+            width: 100%;
+            padding: 14px;
+            background: none;
+            border: none;
+            color: var(--rina-text-muted);
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .skip-btn:hover {
+            color: var(--rina-text);
+        }
+
+        .privacy-note {
+            text-align: center;
+            font-size: 12px;
+            color: var(--rina-text-dim);
+            margin-top: 20px;
+        }
+
+        .privacy-note a {
+            color: var(--rina-primary);
+            text-decoration: none;
+        }
+
+        /* ===== MOBILE MODAL ===== */
+        .mobile-container {
+            width: 375px;
+            height: 700px;
+            background: var(--rina-surface);
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow:
+                0 0 60px var(--rina-primary-glow),
+                0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .mobile-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mobile-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--rina-text-muted);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mobile-orb-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 24px;
+        }
+
+        .mobile-orb {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #a78bfa, var(--rina-primary), #6d28d9);
+            box-shadow: 0 0 60px var(--rina-primary-glow);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .mobile-rina-info {
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        .mobile-rina-name {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .mobile-rina-status {
+            color: var(--rina-primary);
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .mobile-conversation {
+            flex: 1;
+            padding: 20px 24px;
+            background: rgba(0, 0, 0, 0.2);
+            margin: 0 16px;
+            border-radius: 20px;
+            height: 180px;
+            overflow-y: auto;
+        }
+
+        .mobile-message {
+            background: var(--rina-glass);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+
+        .mobile-message .sender {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--rina-primary);
+            margin-bottom: 6px;
+        }
+
+        .mobile-message .text {
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .mobile-bottom {
+            padding: 24px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mobile-progress {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mobile-mic {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--rina-primary), #7c3aed);
+            border: none;
+            color: white;
+            font-size: 32px;
+            box-shadow: 0 8px 30px rgba(139, 92, 246, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mobile-mic-hint {
+            margin-top: 14px;
+            font-size: 13px;
+            color: var(--rina-text-dim);
+        }
+
+        .mobile-type-btn {
+            margin-top: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--rina-text-muted);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== INTRO STATE ===== */
+        .intro-modal {
+            width: 480px;
+            background: var(--rina-surface);
+            border: 1px solid var(--rina-border);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow:
+                0 0 60px var(--rina-primary-glow),
+                0 25px 50px rgba(0, 0, 0, 0.5);
+            padding: 40px 32px;
+            text-align: center;
+        }
+
+        .intro-orb {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #a78bfa, var(--rina-primary), #6d28d9);
+            box-shadow: 0 0 50px var(--rina-primary-glow);
+            margin: 0 auto 24px;
+        }
+
+        .intro-title {
+            font-size: 26px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .intro-subtitle {
+            font-size: 16px;
+            color: var(--rina-text-muted);
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+
+        .intro-start-btn {
+            padding: 16px 40px;
+            background: linear-gradient(135deg, var(--rina-primary), #7c3aed);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+
+        .intro-start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 32px rgba(139, 92, 246, 0.5);
+        }
+
+        .intro-text-option {
+            margin-top: 20px;
+            font-size: 14px;
+            color: var(--rina-text-dim);
+        }
+
+        .intro-text-option a {
+            color: var(--rina-primary);
+            text-decoration: none;
+        }
+
+        .intro-features {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .intro-feature {
+            font-size: 13px;
+            color: var(--rina-text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .intro-feature-icon {
+            color: var(--rina-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🎙️ Voice Onboarding Modal</h1>
+    <p class="subtitle">UI Mockups for "Rina" AI Assistant - Using Despina TTS Voice</p>
+
+    <!-- MOCKUP 1: INTRO STATE -->
+    <section class="mockup-section">
+        <h2 class="mockup-title">1. Intro State - Welcome Screen</h2>
+        <div class="mockup-container">
+            <div class="modal-backdrop">
+                <div class="intro-modal">
+                    <div class="intro-orb"></div>
+                    <h3 class="intro-title">Meet Rina 👋</h3>
+                    <p class="intro-subtitle">
+                        I'm your AI assistant! In just 2 minutes, I'll learn about your business
+                        and help you find the perfect POS solution.
+                    </p>
+                    <button class="intro-start-btn">
+                        <span>🎤</span> Start Conversation
+                    </button>
+                    <p class="intro-text-option">
+                        Prefer typing? <a href="#">Use text chat instead</a>
+                    </p>
+                    <div class="intro-features">
+                        <span class="intro-feature">
+                            <span class="intro-feature-icon">✓</span> 2 min chat
+                        </span>
+                        <span class="intro-feature">
+                            <span class="intro-feature-icon">✓</span> No signup required
+                        </span>
+                        <span class="intro-feature">
+                            <span class="intro-feature-icon">✓</span> 100% refundable
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MOCKUP 2: CONVERSATION STATE -->
+    <section class="mockup-section">
+        <h2 class="mockup-title">2. Active Conversation State</h2>
+        <div class="mockup-container">
+            <div class="modal-backdrop">
+                <div class="voice-modal">
+                    <div class="modal-header">
+                        <button class="close-btn">✕</button>
+                    </div>
+                    <div class="modal-content">
+                        <div class="orb-container">
+                            <div class="audio-orb"></div>
+                            <div class="orb-label">
+                                <div class="orb-name">Rina</div>
+                                <div class="orb-status">
+                                    <span class="status-dot"></span>
+                                    Speaking...
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="conversation-area">
+                            <div class="message">
+                                <div class="message-sender rina">Rina</div>
+                                <div class="message-text">Hi there! I'm Rina, your syncPOS assistant! 🎉 Tell me - what
+                                    kind of business are you running?</div>
+                            </div>
+                            <div class="message">
+                                <div class="message-sender user">You</div>
+                                <div class="message-text">I have a coffee shop in KL, near KLCC area.</div>
+                            </div>
+                            <div class="message">
+                                <div class="message-sender rina">Rina</div>
+                                <div class="message-text">Oh wonderful! Coffee shops are my favorite! How many staff do
+                                    you have working with you?</div>
+                            </div>
+                        </div>
+
+                        <div class="progress-container">
+                            <div class="progress-dot completed"></div>
+                            <div class="progress-dot completed"></div>
+                            <div class="progress-dot active"></div>
+                            <div class="progress-dot"></div>
+                            <div class="progress-dot"></div>
+                        </div>
+
+                        <div class="mic-button-container">
+                            <button class="mic-button">🎤</button>
+                            <div class="mic-hint">Tap to speak</div>
+                            <div class="alt-input">
+                                <button class="alt-input-btn">⌨️ Type instead</button>
+                                <button class="alt-input-btn">⏸️ Pause</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MOCKUP 3: LEAD CAPTURE FORM -->
+    <section class="mockup-section">
+        <h2 class="mockup-title">3. Lead Capture Form</h2>
+        <div class="mockup-container">
+            <div class="modal-backdrop">
+                <div class="lead-form-modal">
+                    <div class="success-header">
+                        <div class="success-icon">✓</div>
+                        <h3 class="success-title">Great chat! 🎉</h3>
+                        <p class="success-subtitle">Let's get your free trial started</p>
+                    </div>
+
+                    <div class="extracted-info">
+                        <div class="info-card">
+                            <div class="info-card-icon">☕</div>
+                            <div class="info-card-label">Business</div>
+                            <div class="info-card-value">Coffee Shop</div>
+                        </div>
+                        <div class="info-card highlight">
+                            <div class="info-card-icon">⭐</div>
+                            <div class="info-card-label">Recommended</div>
+                            <div class="info-card-value">PRO Plan</div>
+                        </div>
+                    </div>
+
+                    <form>
+                        <div class="form-group">
+                            <label class="form-label">Email <span class="required">*</span></label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">📧</span>
+                                <input type="email" class="form-input" placeholder="your@email.com">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Phone (optional)</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">📱</span>
+                                <input type="tel" class="form-input" placeholder="+60 12-345 6789">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Your Name (optional)</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">👤</span>
+                                <input type="text" class="form-input" placeholder="Your name">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-btn">🚀 Start 14-Day Trial (RM 99)</button>
+                        <button type="button" class="skip-btn">Maybe later</button>
+                    </form>
+
+                    <p class="privacy-note">
+                        🔒 Trial fee credited to your subscription. 100% money-back guarantee.<br>
+                        <a href="#">Privacy Policy</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MOCKUP 4: MOBILE VERSION -->
+    <section class="mockup-section">
+        <h2 class="mockup-title">4. Mobile Responsive View</h2>
+        <div class="mockup-container">
+            <div class="modal-backdrop">
+                <div class="mobile-container">
+                    <div class="mobile-header">
+                        <div></div>
+                        <button class="mobile-close">✕</button>
+                    </div>
+
+                    <div class="mobile-orb-area">
+                        <div class="mobile-orb"></div>
+                        <div class="mobile-rina-info">
+                            <div class="mobile-rina-name">Rina</div>
+                            <div class="mobile-rina-status">● Listening...</div>
+                        </div>
+                    </div>
+
+                    <div class="mobile-conversation">
+                        <div class="mobile-message">
+                            <div class="sender">Rina</div>
+                            <div class="text">Based on what you've told me, I think the PRO plan would be perfect for
+                                your coffee shop! It includes AI voice ordering and inventory predictions. 🎉</div>
+                        </div>
+                    </div>
+
+                    <div class="mobile-bottom">
+                        <div class="mobile-progress">
+                            <div class="progress-dot completed"></div>
+                            <div class="progress-dot completed"></div>
+                            <div class="progress-dot completed"></div>
+                            <div class="progress-dot active"></div>
+                            <div class="progress-dot"></div>
+                        </div>
+                        <button class="mobile-mic">🎤</button>
+                        <div class="mobile-mic-hint">Hold to speak</div>
+                        <button class="mobile-type-btn">⌨️ Type instead</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer style="text-align: center; padding: 40px; color: var(--rina-text-dim); font-size: 13px;">
+        <p>Voice Onboarding Agent UI Mockups | syncPOS © 2025</p>
+        <p style="margin-top: 8px;">TTS Voice: Despina | Persona: Rina</p>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,641 @@
+# Voice AI Sales Agent - Implementation Plan
+
+> **Project**: Twilio Gemini AI Call Agent  
+> **Start Date**: December 24, 2025  
+> **Target Model**: `gemini-2.5-flash-native-audio-preview-12-2025`
+
+---
+
+## Table of Contents
+
+1. [Executive Summary](#executive-summary)
+2. [Project Phases](#project-phases)
+3. [Phase 1: Foundation](#phase-1-foundation)
+4. [Phase 2: Core Integration](#phase-2-core-integration)
+5. [Phase 3: Advanced Features](#phase-3-advanced-features)
+6. [Phase 4: Optimization & Testing](#phase-4-optimization--testing)
+7. [Phase 5: Deployment & Launch](#phase-5-deployment--launch)
+8. [Risk Management](#risk-management)
+9. [Success Criteria](#success-criteria)
+10. [Resource Requirements](#resource-requirements)
+
+---
+
+## Executive Summary
+
+This implementation plan outlines the development of an autonomous Voice AI Sales Agent that leverages Gemini 2.5 Flash Live API for real-time, emotionally intelligent sales conversations. The project transforms the existing Audio Orb application into a production-ready Twilio-integrated sales agent.
+
+### Key Deliverables
+
+| Deliverable | Description |
+|-------------|-------------|
+| Twilio Integration | Full-duplex audio streaming with Conversation API |
+| Gemini 2.5 Integration | Native audio processing with affective dialog |
+| Session Management | Redis-backed persistence with 2-hour resumption |
+| VAD System | Millisecond-level voice activity detection |
+| Tool Integration | Function calling and Google Search grounding |
+| Deployment | Railway auto-scaling infrastructure |
+
+### Timeline Overview
+
+| Phase | Duration | Key Milestone |
+|-------|----------|---------------|
+| Phase 1: Foundation | Week 1-2 | Project setup, architecture finalized |
+| Phase 2: Core Integration | Week 3-5 | Twilio + Gemini integration working |
+| Phase 3: Advanced Features | Week 6-8 | Full feature implementation |
+| Phase 4: Optimization | Week 9-10 | Performance tuning, testing |
+| Phase 5: Deployment | Week 11-12 | Production launch |
+
+---
+
+## Project Phases
+
+```
+Week 1-2          Week 3-5          Week 6-8          Week 9-10         Week 11-12
+┌─────────┐      ┌─────────┐      ┌─────────┐      ┌─────────┐      ┌─────────┐
+│ Phase 1 │ ──▶  │ Phase 2 │ ──▶  │ Phase 3 │ ──▶  │ Phase 4 │ ──▶  │ Phase 5 │
+│Foundation│      │  Core   │      │Advanced │      │  Optim  │      │ Deploy  │
+└─────────┘      └─────────┘      └─────────┘      └─────────┘      └─────────┘
+```
+
+---
+
+## Phase 1: Foundation
+
+**Duration**: Week 1-2  
+**Goal**: Establish project infrastructure and architecture
+
+### Week 1: Project Setup
+
+#### Tasks
+
+- [ ] **1.1** Set up development environment
+  - Node.js 18+ with TypeScript
+  - ESLint, Prettier configuration
+  - Git repository structure
+
+- [ ] **1.2** Create project structure
+  ```
+  src/
+  ├── core/
+  │   ├── gemini/          # Gemini Live API integration
+  │   ├── twilio/          # Twilio Conversation API
+  │   ├── audio/           # Audio processing
+  │   └── session/         # Session management
+  ├── services/
+  │   ├── redis/           # Redis persistence
+  │   ├── tools/           # Function calling
+  │   └── analytics/       # Metrics & logging
+  ├── config/              # Configuration files
+  └── types/               # TypeScript definitions
+  ```
+
+- [ ] **1.3** Set up dependency management
+  - `@google/genai` - Gemini API
+  - `twilio` - Twilio SDK
+  - `ioredis` - Redis client
+  - `express` - HTTP server
+  - `ws` - WebSocket support
+
+- [ ] **1.4** Configure environment variables
+  - `GEMINI_API_KEY`
+  - `TWILIO_ACCOUNT_SID`
+  - `TWILIO_AUTH_TOKEN`
+  - `REDIS_URL`
+
+### Week 2: Architecture Implementation
+
+#### Tasks
+
+- [ ] **2.1** Implement base Gemini client
+  ```typescript
+  // src/core/gemini/client.ts
+  class GeminiLiveClient {
+    async connect(config: SessionConfig): Promise<Session>
+    async disconnect(): Promise<void>
+  }
+  ```
+
+- [ ] **2.2** Implement base Twilio handler
+  ```typescript
+  // src/core/twilio/handler.ts
+  class TwilioCallHandler {
+    async handleIncomingCall(req, res): Promise<void>
+    async handleMediaStream(ws): Promise<void>
+  }
+  ```
+
+- [ ] **2.3** Implement audio processing utilities
+  ```typescript
+  // src/core/audio/processor.ts
+  class AudioProcessor {
+    convertPCM(data: Float32Array): Int16Array
+    encodeBase64(data: Uint8Array): string
+    decodeBase64(data: string): Uint8Array
+  }
+  ```
+
+- [ ] **2.4** Set up basic Express server with health checks
+
+#### Deliverables
+
+- [ ] Working development environment
+- [ ] Project structure created
+- [ ] Base classes implemented
+- [ ] Health check endpoint functional
+
+---
+
+## Phase 2: Core Integration
+
+**Duration**: Week 3-5  
+**Goal**: Establish Twilio-Gemini audio bridge
+
+### Week 3: Gemini Live API Integration
+
+#### Tasks
+
+- [ ] **3.1** Implement Gemini session configuration
+  ```typescript
+  const sessionConfig = {
+    model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+    config: {
+      responseModalities: [Modality.AUDIO],
+      speechConfig: {
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } }
+      }
+    }
+  };
+  ```
+
+- [ ] **3.2** Implement message handling
+  - Audio response processing
+  - Interruption handling
+  - Error handling
+
+- [ ] **3.3** Implement audio playback scheduling
+  - Buffer management
+  - Seamless audio transitions
+  - Source tracking
+
+- [ ] **3.4** Test Gemini integration with mock audio
+
+### Week 4: Twilio Integration
+
+#### Tasks
+
+- [ ] **4.1** Set up Twilio webhook endpoints
+  - `/webhook/voice` - Incoming call handler
+  - `/webhook/status` - Call status updates
+  - `/webhook/media` - Media stream handler
+
+- [ ] **4.2** Implement TwiML response generation
+  ```typescript
+  function generateTwiML(streamUrl: string): string {
+    return `
+      <Response>
+        <Connect>
+          <Stream url="${streamUrl}" />
+        </Connect>
+      </Response>
+    `;
+  }
+  ```
+
+- [ ] **4.3** Implement WebSocket media stream handler
+  - Receive audio from Twilio (mulaw → PCM)
+  - Send audio to Twilio (PCM → mulaw)
+  - Handle stream lifecycle
+
+- [ ] **4.4** Test Twilio integration with test calls
+
+### Week 5: Audio Bridge
+
+#### Tasks
+
+- [ ] **5.1** Implement bidirectional audio bridge
+  ```typescript
+  class AudioBridge {
+    async forwardToGemini(twilioAudio: Buffer): Promise<void>
+    async forwardToTwilio(geminiAudio: Buffer): Promise<void>
+  }
+  ```
+
+- [ ] **5.2** Implement audio format conversion
+  - Twilio mulaw 8kHz → PCM 16kHz
+  - Gemini PCM 24kHz → Twilio mulaw 8kHz
+
+- [ ] **5.3** Implement latency optimization
+  - Buffer size tuning
+  - Chunk scheduling
+  - Pipeline optimization
+
+- [ ] **5.4** End-to-end integration testing
+
+#### Deliverables
+
+- [ ] Working Gemini Live API integration
+- [ ] Working Twilio webhook handlers
+- [ ] Bidirectional audio streaming
+- [ ] End-to-end call flow functional
+
+---
+
+## Phase 3: Advanced Features
+
+**Duration**: Week 6-8  
+**Goal**: Implement full feature set
+
+### Week 6: Session Management & Redis
+
+#### Tasks
+
+- [ ] **6.1** Implement Redis connection manager
+  ```typescript
+  class RedisManager {
+    async connect(): Promise<void>
+    async storeSession(id: string, data: SessionData): Promise<void>
+    async getSession(id: string): Promise<SessionData | null>
+    async deleteSession(id: string): Promise<void>
+  }
+  ```
+
+- [ ] **6.2** Implement session resumption
+  - Store Gemini resumption tokens
+  - 2-hour TTL management
+  - Token validation
+
+- [ ] **6.3** Implement context window compression
+  ```typescript
+  const compressionConfig = {
+    contextWindowCompression: {
+      slidingWindow: {},
+      triggerTokens: 100000
+    }
+  };
+  ```
+
+- [ ] **6.4** Implement connection lifecycle management
+  - GoAway message handling
+  - Automatic reconnection
+  - State preservation
+
+### Week 7: VAD & Emotional Intelligence
+
+#### Tasks
+
+- [ ] **7.1** Configure automatic VAD
+  ```typescript
+  const vadConfig = {
+    realtimeInputConfig: {
+      automaticActivityDetection: {
+        disabled: false,
+        startOfSpeechSensitivity: "START_SENSITIVITY_MEDIUM",
+        endOfSpeechSensitivity: "END_SENSITIVITY_MEDIUM",
+        prefixPaddingMs: 50,
+        silenceDurationMs: 200
+      }
+    }
+  };
+  ```
+
+- [ ] **7.2** Implement interruption handling
+  - Immediate audio cutoff
+  - Buffer clearing
+  - State reset
+
+- [ ] **7.3** Enable affective dialog
+  ```typescript
+  const affectiveConfig = {
+    enableAffectiveDialog: true
+  };
+  ```
+
+- [ ] **7.4** Implement thinking budget configuration
+  ```typescript
+  const thinkingConfig = {
+    thinkingConfig: {
+      thinkingBudget: 2048,
+      includeThoughts: true
+    }
+  };
+  ```
+
+### Week 8: Tool Integration
+
+#### Tasks
+
+- [ ] **8.1** Define sales function declarations
+  - `check_product_availability`
+  - `schedule_appointment`
+  - `get_pricing_info`
+  - `send_follow_up_email`
+  - `update_crm_record`
+
+- [ ] **8.2** Implement function execution handlers
+  ```typescript
+  class ToolExecutor {
+    async execute(functionCall: FunctionCall): Promise<FunctionResponse>
+  }
+  ```
+
+- [ ] **8.3** Implement response scheduling
+  - INTERRUPT for immediate responses
+  - WHEN_IDLE for background tasks
+  - SILENT for non-blocking operations
+
+- [ ] **8.4** Enable Google Search grounding
+  ```typescript
+  const toolConfig = {
+    tools: [
+      { functionDeclarations: salesFunctions },
+      { googleSearch: {} }
+    ]
+  };
+  ```
+
+#### Deliverables
+
+- [ ] Redis session persistence working
+- [ ] Session resumption functional
+- [ ] VAD and interruption handling
+- [ ] Affective dialog enabled
+- [ ] Tool integration complete
+
+---
+
+## Phase 4: Optimization & Testing
+
+**Duration**: Week 9-10  
+**Goal**: Performance tuning and quality assurance
+
+### Week 9: Performance Optimization
+
+#### Tasks
+
+- [ ] **9.1** Latency optimization
+  - Target: < 300ms TTFB
+  - Audio buffer tuning
+  - Network optimization
+
+- [ ] **9.2** Memory optimization
+  - Audio buffer management
+  - Connection pooling
+  - Garbage collection tuning
+
+- [ ] **9.3** Implement monitoring
+  ```typescript
+  class MetricsCollector {
+    recordLatency(value: number): void
+    recordCallDuration(value: number): void
+    recordConversionRate(value: number): void
+  }
+  ```
+
+- [ ] **9.4** Implement logging
+  - Structured JSON logging
+  - Error tracking
+  - Performance metrics
+
+### Week 10: Testing
+
+#### Tasks
+
+- [ ] **10.1** Unit testing
+  - Audio processing tests
+  - Session management tests
+  - Tool execution tests
+
+- [ ] **10.2** Integration testing
+  - Twilio webhook tests
+  - Gemini API tests
+  - Redis persistence tests
+
+- [ ] **10.3** End-to-end testing
+  - Full call flow tests
+  - Session resumption tests
+  - Error recovery tests
+
+- [ ] **10.4** Load testing
+  - Concurrent call handling
+  - Resource utilization
+  - Scaling behavior
+
+#### Deliverables
+
+- [ ] Performance targets met
+- [ ] Monitoring dashboard
+- [ ] Test suite complete
+- [ ] Load test results documented
+
+---
+
+## Phase 5: Deployment & Launch
+
+**Duration**: Week 11-12  
+**Goal**: Production deployment and launch
+
+### Week 11: Deployment Setup
+
+#### Tasks
+
+- [ ] **11.1** Configure Railway deployment
+  ```toml
+  # railway.toml
+  [build]
+  builder = "nixpacks"
+
+  [deploy]
+  startCommand = "npm run start"
+  healthcheckPath = "/health"
+  healthcheckTimeout = 300
+
+  [environments.production]
+  plan = "standard"
+  region = "us-east"
+  autoscaling = { min = 2, max = 50, cpuPercent = 70 }
+  ```
+
+- [ ] **11.2** Configure Redis production instance
+  - High availability setup
+  - Backup configuration
+  - Connection pooling
+
+- [ ] **11.3** Configure Twilio production
+  - Phone number provisioning
+  - Webhook URL configuration
+  - SSL certificate setup
+
+- [ ] **11.4** Set up CI/CD pipeline
+  - Automated testing
+  - Staging deployment
+  - Production deployment
+
+### Week 12: Launch
+
+#### Tasks
+
+- [ ] **12.1** Staging deployment
+  - Full system testing
+  - Performance validation
+  - Security audit
+
+- [ ] **12.2** Production deployment
+  - Blue-green deployment
+  - Health check validation
+  - Monitoring activation
+
+- [ ] **12.3** Documentation finalization
+  - API documentation
+  - Operations runbook
+  - Troubleshooting guide
+
+- [ ] **12.4** Launch and monitoring
+  - Go-live
+  - 24-hour monitoring
+  - Issue resolution
+
+#### Deliverables
+
+- [ ] Production environment live
+- [ ] CI/CD pipeline operational
+- [ ] Documentation complete
+- [ ] System operational
+
+---
+
+## Risk Management
+
+### Technical Risks
+
+| Risk | Impact | Probability | Mitigation |
+|------|--------|-------------|------------|
+| Gemini API latency | High | Medium | Buffer optimization, caching |
+| Twilio audio quality | High | Low | Format conversion testing |
+| Redis connection issues | Medium | Low | Connection pooling, failover |
+| Session resumption failures | Medium | Medium | Robust error handling |
+
+### Operational Risks
+
+| Risk | Impact | Probability | Mitigation |
+|------|--------|-------------|------------|
+| API rate limiting | High | Medium | Request throttling, caching |
+| Cost overruns | Medium | Medium | Usage monitoring, budgets |
+| Security vulnerabilities | High | Low | Security audits, encryption |
+
+### Contingency Plans
+
+1. **Gemini API Issues**: Fallback to cached responses, graceful degradation
+2. **Twilio Outages**: Queue calls, retry logic, status notifications
+3. **Redis Failures**: In-memory fallback, automatic recovery
+
+---
+
+## Success Criteria
+
+### Technical Metrics
+
+| Metric | Target | Measurement |
+|--------|--------|-------------|
+| Response Time (TTFB) | < 300ms | Latency monitoring |
+| Session Resumption | 100% within 2hr | Success rate tracking |
+| Interruption Handling | < 20ms | Event timing |
+| Uptime | 99.9% | Health checks |
+| Error Rate | < 1% | Error tracking |
+
+### Business Metrics
+
+| Metric | Target | Measurement |
+|--------|--------|-------------|
+| Conversion Rate | ≥ Junior SDR | A/B testing |
+| Lead Qualification | 30% improvement | Comparison analysis |
+| Cost Per Lead | < 50% of human | Cost tracking |
+| Customer Satisfaction | > 4.0/5.0 | Post-call surveys |
+
+### Quality Gates
+
+| Phase | Gate Criteria |
+|-------|---------------|
+| Phase 1 | Development environment functional |
+| Phase 2 | End-to-end call flow working |
+| Phase 3 | All features implemented |
+| Phase 4 | Performance targets met, tests passing |
+| Phase 5 | Production deployment successful |
+
+---
+
+## Resource Requirements
+
+### Team
+
+| Role | Responsibilities | Allocation |
+|------|------------------|------------|
+| Lead Developer | Architecture, core implementation | 100% |
+| Backend Developer | API integration, services | 100% |
+| DevOps Engineer | Infrastructure, deployment | 50% |
+| QA Engineer | Testing, quality assurance | 50% |
+
+### Infrastructure
+
+| Resource | Specification | Cost Estimate |
+|----------|---------------|---------------|
+| Railway (Compute) | Standard plan, auto-scaling | $50-200/month |
+| Redis (Managed) | 2GB, HA | $30-50/month |
+| Twilio (Voice) | Per-minute pricing | Variable |
+| Gemini API | Per-token pricing | Variable |
+
+### Tools
+
+| Tool | Purpose |
+|------|---------|
+| GitHub | Version control, CI/CD |
+| Railway | Deployment platform |
+| Datadog/Grafana | Monitoring |
+| Sentry | Error tracking |
+
+---
+
+## Appendix: Quick Reference
+
+### Key Commands
+
+```bash
+# Development
+npm run dev          # Start development server
+npm run test         # Run tests
+npm run lint         # Lint code
+
+# Deployment
+npm run build        # Build for production
+npm run start        # Start production server
+railway up           # Deploy to Railway
+```
+
+### Key Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Health check |
+| `/webhook/voice` | POST | Twilio voice webhook |
+| `/webhook/status` | POST | Call status updates |
+| `/webhook/media` | WS | Media stream |
+| `/metrics` | GET | Prometheus metrics |
+
+### Environment Variables
+
+```env
+# Required
+GEMINI_API_KEY=your_api_key
+TWILIO_ACCOUNT_SID=your_account_sid
+TWILIO_AUTH_TOKEN=your_auth_token
+REDIS_URL=redis://...
+
+# Optional
+LOG_LEVEL=info
+PORT=3000
+NODE_ENV=production
+```
+
+---
+
+*Last Updated: December 24, 2025*
