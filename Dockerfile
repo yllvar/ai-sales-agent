@@ -6,20 +6,19 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install build dependencies for native modules
-RUN apk add --no-cache python3 make g++ pkgconfig pixman-dev cairo-dev pango-dev
-
 # Copy package files
 COPY package*.json ./
+COPY tsconfig*.json ./
 
-# Install ALL dependencies (including devDependencies for build)
-RUN npm ci --ignore-scripts && npm rebuild
+# Install only production dependencies + typescript for build
+RUN npm install --omit=dev && \
+    npm install -D typescript @types/node @types/express @types/ws
 
 # Copy source files
-COPY . .
+COPY src ./src
 
 # Build TypeScript
-RUN npm run build:server
+RUN npx tsc -p tsconfig.server.json
 
 # Production stage
 FROM node:20-alpine AS production
