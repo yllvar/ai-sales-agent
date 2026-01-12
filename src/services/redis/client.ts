@@ -14,18 +14,13 @@ let redisClient: Redis | null = null;
  */
 export function getRedisClient(): Redis {
   if (!redisClient) {
-    redisClient = new Redis({
-      host: 'redis.railway.internal',
-      port: 6379,
-      username: 'default',
-      password: config.redis.password,
+    redisClient = new Redis(config.redis.url, {
       maxRetriesPerRequest: 1,
       connectTimeout: 5000,
       retryStrategy: (times) => {
         console.error(`Redis connection attempt ${times}`);
         return times > 3 ? null : Math.min(100 * times, 5000);
       },
-
     });
 
     redisClient.on('connect', () => {

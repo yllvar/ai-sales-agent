@@ -60,7 +60,7 @@ export class AudioBufferPool {
    */
   acquire(): ArrayBuffer {
     let buffer = this.pool.pop();
-    
+
     if (!buffer) {
       if (this.inUse.size < this.config.maxBuffers) {
         buffer = new ArrayBuffer(this.config.bufferSize);
@@ -79,7 +79,7 @@ export class AudioBufferPool {
   release(buffer: ArrayBuffer): void {
     if (this.inUse.has(buffer)) {
       this.inUse.delete(buffer);
-      
+
       // Only keep buffer if pool isn't full
       if (this.pool.length < this.config.maxBuffers) {
         // Clear buffer before returning to pool
@@ -242,20 +242,20 @@ export class ConnectionPool<T> extends EventEmitter {
 
     // Destroy all connections
     const destroyPromises: Promise<void>[] = [];
-    
+
     for (const conn of this.available) {
       destroyPromises.push(this.destroyConnection(conn));
     }
-    
+
     for (const conn of this.inUse) {
       destroyPromises.push(this.destroyConnection(conn));
     }
 
     await Promise.all(destroyPromises);
-    
+
     this.available = [];
     this.inUse.clear();
-    
+
     console.log('ConnectionPool: Drained');
   }
 }
@@ -307,6 +307,11 @@ export class MemoryManager extends EventEmitter {
   private checkMemory(): void {
     const stats = this.getMemoryStats();
     const heapUsageRatio = stats.heapUsed / stats.heapTotal;
+
+    // Ignore if heap used is less than 100MB to avoid noise in small containers
+    if (stats.heapUsed < 100 * 1024 * 1024) {
+      return;
+    }
 
     if (heapUsageRatio >= this.criticalThreshold) {
       this.emit('memoryCritical', stats);
