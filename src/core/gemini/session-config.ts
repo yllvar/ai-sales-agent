@@ -89,6 +89,12 @@ export function buildSalesAgentConfig(options: {
       // Tools for function calling
       tools: tools.length > 0 ? tools : undefined,
     },
+    redis: {
+      url: 'redis://redis.railway.internal:6379',
+      password: process.env.REDIS_PASSWORD || '',
+      sessionTtlSeconds: parseInt(process.env.SESSION_TTL_SECONDS || '7200'),
+      username: 'default'
+    }
   };
 }
 

@@ -2,7 +2,7 @@
   "name": "voice-ai-sales-agent",
   "private": true,
   "version": "1.0.0",
-    "description": "Autonomous Voice AI Sales Agent using Gemini 2.5 Flash and Twilio",
+  "description": "Autonomous Voice AI Sales Agent using Gemini 2.5 Flash and Twilio",
   "main": "dist/server.js",
   "scripts": {
     "dev": "vite",
@@ -27,11 +27,12 @@
   },
   "dependencies": {
     "@google/genai": "^1.15.0",
+    "@lit-labs/observers": "^2.1.0",
     "@lit/context": "^1.1.5",
     "dotenv": "^17.2.3",
     "express": "^4.21.0",
     "ioredis": "^5.4.1",
-    "lit": "^3.3.0",
+    "lit": "^3.3.2",
     "three": "^0.176.0",
     "twilio": "^5.3.0",
     "ws": "^8.18.0"

@@ -79,6 +79,28 @@ export class GdmLiveAudio extends LitElement {
 
   constructor() {
     super();
+    process.on('warning', e => console.warn('Process warning:', e));
+
+    if (global.gc) console.log('GC exposed');
+    else console.warn('GC not available');
+
+    // Enhanced memory management
+    setInterval(() => {
+      const mem = process.memoryUsage();
+      console.log(`Memory: ${Math.round(mem.heapUsed/1024/1024)}MB used of ${Math.round(mem.heapTotal/1024/1024)}MB`);
+      
+      if (mem.heapUsed > 10000000) { // ~10MB
+        console.log('Triggering GC');
+        global.gc?.();
+      }
+    }, 30000);
+
+    // Audio buffer optimization
+    process.on('SIGUSR2', () => {
+      console.log('Manual GC triggered');
+      global.gc?.();
+    });
+
     this.initClient();
   }
 
@@ -376,4 +398,3 @@ export class GdmLiveAudio extends LitElement {
     `;
   }
 }
-

@@ -274,6 +274,7 @@ export interface AppConfig {
   redis: {
     url: string;
     sessionTtlSeconds: number;
+    password?: string;
   };
   server: {
     port: number;
