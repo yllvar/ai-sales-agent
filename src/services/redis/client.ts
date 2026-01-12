@@ -15,6 +15,7 @@ let redisClient: Redis | null = null;
 export function getRedisClient(): Redis {
   if (!redisClient) {
     redisClient = new Redis(config.redis.url, {
+      username: config.redis.username,
       password: config.redis.password,
       maxRetriesPerRequest: 1,
       connectTimeout: 5000,

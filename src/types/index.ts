@@ -145,7 +145,7 @@ export interface ConversationContext {
   lastResumedAt?: number;
 }
 
-export type ConversationStage = 
+export type ConversationStage =
   | 'greeting'
   | 'introduction'
   | 'discovery'
@@ -180,7 +180,7 @@ export interface TwilioCallEvent {
   Direction: 'inbound' | 'outbound-api' | 'outbound-dial';
 }
 
-export type TwilioCallStatus = 
+export type TwilioCallStatus =
   | 'queued'
   | 'ringing'
   | 'in-progress'
@@ -274,6 +274,7 @@ export interface AppConfig {
   redis: {
     url: string;
     sessionTtlSeconds: number;
+    username?: string;
     password?: string;
   };
   server: {
