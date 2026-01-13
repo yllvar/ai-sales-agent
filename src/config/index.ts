@@ -39,10 +39,10 @@ export const config: AppConfig = {
     phoneNumber: process.env.TWILIO_PHONE_NUMBER,
   },
   redis: {
-    url: getEnvVar('REDIS_URL', 'redis://localhost:6379'),
+    url: process.env.REDIS_URL || process.env.REDIS_PUBLIC_URL || `redis://${process.env.REDISHOST || 'localhost'}:${process.env.REDISPORT || '6379'}`,
     sessionTtlSeconds: getEnvVarInt('SESSION_TTL_SECONDS', 7200), // 2 hours
-    username: process.env.REDIS_USERNAME || process.env.REDIS_USER,
-    password: process.env.REDIS_PASSWORD,
+    username: process.env.REDIS_USERNAME || process.env.REDISUSER || process.env.REDIS_USER || 'default',
+    password: process.env.REDIS_PASSWORD || process.env.REDISPASSWORD,
   },
   server: {
     port: getEnvVarInt('PORT', 3000),
