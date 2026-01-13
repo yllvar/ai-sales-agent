@@ -41,7 +41,7 @@ export const config: AppConfig = {
   redis: {
     url: getEnvVar('REDIS_URL', 'redis://localhost:6379'),
     sessionTtlSeconds: getEnvVarInt('SESSION_TTL_SECONDS', 7200), // 2 hours
-    username: process.env.REDIS_USERNAME || process.env.REDIS_USER || 'default',
+    username: process.env.REDIS_USERNAME || process.env.REDIS_USER,
     password: process.env.REDIS_PASSWORD,
   },
   server: {

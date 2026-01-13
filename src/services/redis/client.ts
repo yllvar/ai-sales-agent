@@ -14,16 +14,6 @@ let redisClient: Redis | null = null;
  */
 export function getRedisClient(): Redis {
   if (!redisClient) {
-    const url = new URL(config.redis.url);
-    console.log('Redis Config Debug:', {
-      host: url.hostname,
-      port: url.port,
-      username: config.redis.username,
-      hasPassword: !!config.redis.password,
-      passwordLength: config.redis.password?.length,
-      urlHasAuth: !!url.password || !!url.username
-    });
-
     redisClient = new Redis(config.redis.url, {
       username: config.redis.username,
       password: config.redis.password,
